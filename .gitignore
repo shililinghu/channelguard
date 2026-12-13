@@ -38,3 +38,13 @@ release/
 *.pdb
 *.zip
 *.tar.gz
+*.dpapi
+settings.json
+runtime/
+reports/
+engines/
+test-artifacts/
+*.lnk
+*.pem
+*.key
+*.pfx

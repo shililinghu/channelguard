@@ -6,12 +6,12 @@ from channelguard.storage import new_channel
 
 def network(vpn=True):
     adapters=[{'Name':'WiFi','InterfaceDescription':'Intel Wi-Fi','Status':'Up','Guid':'one','Hardware':True}]
-    configs=[{'InterfaceAlias':'WiFi','IPv4':['198.51.100.13'],'Gateway':['198.51.100.11']}]
-    routes=[{'InterfaceAlias':'WiFi','DestinationPrefix':'0.0.0.0/0','NextHop':'198.51.100.11','RouteMetric':0}]
+    configs=[{'InterfaceAlias':'WiFi','IPv4':['192.0.2.3'],'Gateway':['192.0.2.1']}]
+    routes=[{'InterfaceAlias':'WiFi','DestinationPrefix':'0.0.0.0/0','NextHop':'192.0.2.1','RouteMetric':0}]
     if vpn:
         adapters.append({'Name':'newVPN','InterfaceDescription':'WireGuard VPN','Status':'Up','Guid':'two','Hardware':False})
-        configs.append({'InterfaceAlias':'newVPN','IPv4':['203.0.113.12'],'Gateway':[]})
-        routes.append({'InterfaceAlias':'newVPN','DestinationPrefix':'0.0.0.0/1','NextHop':'203.0.113.11','RouteMetric':0})
+        configs.append({'InterfaceAlias':'newVPN','IPv4':['198.51.100.2'],'Gateway':[]})
+        routes.append({'InterfaceAlias':'newVPN','DestinationPrefix':'0.0.0.0/1','NextHop':'198.51.100.1','RouteMetric':0})
     return dict(adapters=adapters,configs=configs,routes=routes)
 
 
@@ -21,7 +21,7 @@ class MonitorTests(unittest.TestCase):
         b['adapters'].reverse();b['listeners']=[{'port':33333}]
         b['adapters'][0]['LinkSpeed']='10 Gbps'
         self.assertEqual(fingerprint(a),fingerprint(b))
-        b['configs'][0]['Gateway']=['198.51.100.12']
+        b['configs'][0]['Gateway']=['192.0.2.2']
         self.assertNotEqual(fingerprint(a),fingerprint(b))
 
     def test_missing_vpn_never_rebinds_to_wifi_or_system(self):
@@ -43,3 +43,20 @@ class MonitorTests(unittest.TestCase):
             {'expected_country':'US','locale':'en-US','timezone':'America/New_York'})
         self.assertEqual(environment_patch({'country':'ZZ'}),{'expected_country':'ZZ'})
         with self.assertRaises(Exception):environment_patch({'timezone':'MadeUp/Nowhere'})
+
+class StartupRecoveryTests(unittest.TestCase):
+    def test_retries_an_inactive_wifi_channel_when_adapter_and_engine_are_ready(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock,patch
+        from channelguard.monitor import restore_channel
+        engine=SimpleNamespace(active={},start=Mock(side_effect=[RuntimeError('busy'),{}]))
+        channel={'id':'wifi','network_role':'direct','interface':'WLAN 2',
+                 'discovery':{'managed':True,'readiness':'offline'}}
+        with patch('channelguard.monitor.binding',side_effect=[(None,'network pending'),('WLAN 2',None),('WLAN 2',None)]):
+            self.assertTrue(restore_channel(engine,channel,{})['paused'])
+            engine.start.assert_not_called()
+            self.assertTrue(restore_channel(engine,channel,{})['paused'])
+            self.assertTrue(restore_channel(engine,channel,{})['started'])
+        self.assertEqual(engine.start.call_count,2)
+        self.assertEqual(engine.start.call_args.args[0]['discovery']['readiness'],'ready')
+        self.assertEqual(channel['discovery']['readiness'],'offline')

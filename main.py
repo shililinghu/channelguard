@@ -99,6 +99,8 @@ def main():
         for font in ('msyh.ttc','msyhbd.ttc','segoeui.ttf','seguisym.ttf'):
             font_path=Path(os.environ.get('WINDIR','C:/Windows'))/'Fonts'/font
             if font_path.exists():QtGui.QFontDatabase.addApplicationFont(str(font_path))
+    from channelguard.frames import install
+    install(app)
     app.setApplicationName('ChannelGuard');app.setOrganizationName('ChannelGuard')
     app.setStyle('Fusion');app.setStyleSheet(STYLE)
     app.setFont(QtGui.QFont('Microsoft YaHei UI',10))

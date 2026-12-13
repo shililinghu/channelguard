@@ -46,10 +46,12 @@ class Engines:
             raise ValueError('信道标识无效。')
         return self.store.root/'engines'/identity/'mihomo.exe'
 
-    def prepare_core(self, identity):
-        """A stable, distinct executable path lets external VPNs exclude only one channel."""
+    def prepare_core(self, identity, *, channel=None):
         target=self.core_path(identity)
-        if identity in self.active:return target
+        # Local Wi-Fi keeps its explicit interface binding without using the legacy VPN exclusion.
+        if channel and channel.get('network_role')=='direct' and not channel.get('node'):
+            target=target.with_name('mihomo-wifi.exe')
+        if identity in self.active:return self.active[identity].get('core',target)
         target.parent.mkdir(parents=True,exist_ok=True)
         digest=hashlib.sha256(self.core.read_bytes()).hexdigest()
         if not target.exists() or hashlib.sha256(target.read_bytes()).hexdigest()!=digest:
@@ -112,7 +114,7 @@ class Engines:
             api_port = free_port()
         username,password,secret = 'cg',secrets.token_hex(20),secrets.token_hex(24)
         config = channel_config(channel,port,api_port,username,password,secret)
-        runtime = self.start_config(channel['id'],config,api_port,secret,self.prepare_core(channel['id']))
+        runtime = self.start_config(channel['id'],config,api_port,secret,self.prepare_core(channel['id'],channel=channel))
         runtime.update(port=port,username=username,password=password,channel=copy.deepcopy(channel),
                        browsers=[],apps=[],started=time.time())
         self.active[channel['id']] = runtime

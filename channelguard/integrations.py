@@ -25,14 +25,22 @@ def wsl_call(distro='Ubuntu', action='inspect', **payload):
     return data
 
 
+def wsl_running(distro):
+    result=subprocess.run(['wsl.exe','--list','--running','--quiet'],
+                          capture_output=True,timeout=10,creationflags=HIDDEN)
+    if result.returncode:return False
+    output=result.stdout.decode('utf-16-le' if b'\0' in result.stdout else 'utf-8-sig',errors='replace')
+    return any(line.strip('\ufeff \t\r').casefold()==distro.casefold() for line in output.splitlines())
+
+
 class OpenClawIntegration:
     def __init__(self,store,engines):
         self.store,self.engines=store,engines
         self.bridge=None
         self.network=None
 
-    def prepare(self,channel,network,distro='Ubuntu'):
-        state=wsl_call(distro)
+    def prepare(self,channel,network,distro='Ubuntu',*,state=None):
+        if state is None:state=wsl_call(distro)
         # Never expose a listener on a LAN / public interface.
         addresses={ip for c in network.get('configs',[]) if 'wsl' in c.get('InterfaceAlias','').lower()
                    for ip in values(c.get('IPv4'))}
@@ -41,7 +49,7 @@ class OpenClawIntegration:
         config=self.store.data.setdefault('integrations',{}).setdefault('openclaw',{})
         password=config.get('password') or secrets.token_hex(24)
         previous=self.bridge
-        if previous and (previous.host,state['peer'])==(state['host'],self.network['peer']) and config.get('channel_id')==channel['id']:
+        if previous and (previous.host,self.network['peer'],config.get('channel_id'),config.get('distro'))==(state['host'],state['peer'],channel['id'],distro):
             return state
         if previous:previous.close();self.bridge=None
         try:
@@ -53,8 +61,16 @@ class OpenClawIntegration:
         self.network=state
         return state
 
-    def configure(self,channel,network,distro='Ubuntu'):
-        self.prepare(channel,network,distro)
+    def restore(self,channel,network,distro='Ubuntu'):
+        if not wsl_running(distro):return None
+        state=self.prepare(channel,network,distro)
+        binding=self.store.data['integrations']['openclaw']
+        if (state.get('proxy_host'),state.get('proxy_port'))==(binding['host'],binding['port']):
+            return None
+        return self.configure(channel,network,distro,state=state)
+
+    def configure(self,channel,network,distro='Ubuntu',*,state=None):
+        self.prepare(channel,network,distro,state=state)
         config=self.store.data['integrations']['openclaw']
         proxy=f"http://cg-wsl:{quote(config['password'],safe='')}@{config['host']}:{config['port']}"
         probe=wsl_call(distro,'probe',proxy=proxy)

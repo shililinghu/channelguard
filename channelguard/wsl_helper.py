@@ -29,8 +29,15 @@ def inspect():
     if not ipaddress.ip_address(host).is_private or not ipaddress.ip_address(client).is_private:
         raise RuntimeError('WSL private network not found')
     environment=dict(v.split(b'=',1) for v in (process/'environ').read_bytes().split(b'\0') if b'=' in v)
+    proxy=environment.get(b'https_proxy',environment.get(b'HTTPS_PROXY',b''))
+    try:
+        endpoint=urllib.parse.urlsplit(proxy.decode())
+        proxy_host,proxy_port=endpoint.hostname,endpoint.port
+    except (ValueError,UnicodeError):
+        proxy_host,proxy_port=None,None
     return {'pid':number,'node':node,'host':host,'peer':client,
-            'proxy_configured':b'HTTPS_PROXY' in environment,'service':'openclaw-gateway.service'}
+            'proxy_configured':bool(proxy),'proxy_host':proxy_host,'proxy_port':proxy_port,
+            'service':'openclaw-gateway.service'}
 
 
 def env_text(proxy):

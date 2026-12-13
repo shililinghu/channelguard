@@ -19,6 +19,19 @@ class CoreIsolation(unittest.TestCase):
             engine.active.clear();engine.prepare_core(a);self.assertEqual(first.read_bytes(),b'version-two')
             self.assertEqual(second.read_bytes(),b'version-one')
 
+    def test_only_direct_wifi_uses_new_executable_path(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);source=root/'packaged-core.exe';source.write_bytes(b'upstream')
+            engine=Engines.__new__(Engines);engine.store=SimpleNamespace(root=root);engine.core=source;engine.active={}
+            channel=new_channel()
+            legacy=engine.prepare_core(channel['id'],channel=channel)
+            channel['network_role']='direct'
+            wifi=engine.prepare_core(channel['id'],channel=channel)
+            self.assertEqual(wifi.name,'mihomo-wifi.exe')
+            self.assertEqual(wifi.read_bytes(),legacy.read_bytes())
+            channel['network_role']='vpn'
+            self.assertEqual(engine.prepare_core(channel['id'],channel=channel),legacy)
+
     def test_invalid_identity_cannot_escape_data_directory(self):
         engine=Engines.__new__(Engines);engine.store=SimpleNamespace(root=Path('data'))
         for identity in ('../outside','a'*31,'z'*32):

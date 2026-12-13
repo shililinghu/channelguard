@@ -118,8 +118,10 @@ def candidates(info):
     for proxy in info.get('proxy_candidates',[]):
         probe=proxy.get('probe',{});protocol=probe.get('protocol')
         label='SOCKS5' if protocol=='socks5' else 'HTTP' if protocol=='http' else '代理'
-        node=dict(name=f"{proxy['process']} 本机入口",type=protocol or 'http',server=proxy['host'],port=proxy['port'])
-        output.append(profile(f"proxy:{proxy['host']}:{proxy['port']}",f"{proxy['process']} · {label} {proxy['port']}",
+        process=proxy['process']
+        if process.lower() in ('verge-mihomo.exe','verge-mihomo-alpha.exe'):process='Clash Verge'
+        node=dict(name=f"{process} 本机入口",type=protocol or 'http',server=proxy['host'],port=proxy['port'])
+        output.append(profile(f"proxy:{proxy['host']}:{proxy['port']}",f"Clash Verge · {proxy['port']}" if process=="Clash Verge" else f"{process} · {label} {proxy['port']}",
                               'proxy',probe.get('state','unknown'),probe.get('detail','代理协议待确认。'),node=node))
     output.append(profile('future-vps','海外 VPS · 待接入','template','needs_node',
                           '已预设独立浏览器、拒绝定位和防泄露策略；导入真实节点后才能启动。',

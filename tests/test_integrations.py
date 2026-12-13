@@ -21,9 +21,41 @@ class IntegrationTests(unittest.TestCase):
                     integration.prepare({'id':'direct'},{'configs':[{'InterfaceAlias':'vEthernet (WSL)','IPv4':addresses}]})
                     self.assertEqual(bridge.call_args.args[:3],('192.0.2.1',0,'192.0.2.102'))
 
+    def test_restore_refreshes_changed_peer_without_restarting_gateway(self):
+        channel={'id':'direct'}
+        network={'configs':[{'InterfaceAlias':'vEthernet (WSL)','IPv4':'192.0.2.1'}]}
+        store=SimpleNamespace(data={'integrations':{'openclaw':{'port':7536}}})
+        integration=OpenClawIntegration(store,SimpleNamespace(active={}))
+        boot=dict(host='192.0.2.1',peer='192.0.2.102',proxy_host='192.0.2.1',proxy_port=7536)
+        reboot={**boot,'peer':'192.0.2.103'}
+        with patch('channelguard.integrations.wsl_running',return_value=True),patch('channelguard.integrations.wsl_call',side_effect=[boot,reboot]),patch('channelguard.integrations.ProxyBridge') as bridge,patch.object(integration,'configure') as configure:
+            bridge.return_value.host=boot['host']
+            bridge.return_value.port=7536
+            self.assertIsNone(integration.restore(channel,network))
+            self.assertIsNone(integration.restore(channel,network))
+            self.assertEqual(bridge.call_count,2)
+            self.assertEqual(bridge.call_args.args[:3],(reboot['host'],7536,reboot['peer']))
+            configure.assert_not_called()
+
+    def test_restore_resynchronizes_stale_gateway_environment(self):
+        channel={'id':'direct'}
+        network={'configs':[{'InterfaceAlias':'vEthernet (WSL)','IPv4':'198.51.100.1'}]}
+        integration=OpenClawIntegration(SimpleNamespace(data={}),SimpleNamespace(active={}))
+        state=dict(host='198.51.100.1',peer='198.51.100.33',proxy_host='192.0.2.1',proxy_port=7536)
+        with patch('channelguard.integrations.wsl_running',return_value=True),patch('channelguard.integrations.wsl_call',return_value=state),patch('channelguard.integrations.ProxyBridge') as bridge,patch.object(integration,'configure') as configure:
+            bridge.return_value.port=7536
+            integration.restore(channel,network)
+            configure.assert_called_once_with(channel,network,'Ubuntu',state=state)
+
+    def test_restore_does_not_start_stopped_wsl(self):
+        integration=OpenClawIntegration(SimpleNamespace(data={}),SimpleNamespace(active={}))
+        with patch('channelguard.integrations.wsl_running',return_value=False),patch('channelguard.integrations.wsl_call') as call:
+            self.assertIsNone(integration.restore({'id':'direct'},{}))
+            call.assert_not_called()
+
     def test_matching_lan_address_cannot_open_wsl_listener(self):
         integration=OpenClawIntegration(SimpleNamespace(data={}),SimpleNamespace(active={}))
-        with patch('channelguard.integrations.wsl_call',return_value=dict(host='198.51.100.3',peer='198.51.100.4')),patch('channelguard.integrations.ProxyBridge') as bridge:
+        with patch('channelguard.integrations.wsl_call',return_value=dict(host='203.0.113.3',peer='203.0.113.4')),patch('channelguard.integrations.ProxyBridge') as bridge:
             with self.assertRaises(RuntimeError):
-                integration.prepare({'id':'direct'},{'configs':[{'InterfaceAlias':'Wi-Fi','IPv4':'198.51.100.3'}]})
+                integration.prepare({'id':'direct'},{'configs':[{'InterfaceAlias':'Wi-Fi','IPv4':'203.0.113.3'}]})
             bridge.assert_not_called()

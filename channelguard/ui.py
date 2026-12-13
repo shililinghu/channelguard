@@ -18,7 +18,7 @@ from .engine import Engines,resource_root
 from .storage import Store,new_channel,atomic_write
 from .presets import inspect_local_proxies,reconcile,readiness_label,values
 from .system import ChildJob,scan_network,running_apps,is_admin,elevate,install_guard,remove_guard,list_guards,split_windows_arguments
-from .monitor import fingerprint,binding,observe,environment_patch
+from .monitor import fingerprint,binding,observe,environment_patch,restore_channel
 from .integrations import OpenClawIntegration,wsl_call
 from .initialization import initialize
 from .process_router import ProcessRouting,image_path,folder_pattern
@@ -26,43 +26,47 @@ from .app_catalog import discover_requested_apps,assign_many
 from .startup import startup_enabled,set_startup
 
 STYLE = '''
-QWidget {font-family:"Microsoft YaHei UI","Segoe UI";font-size:13px;color:#dce6f3;}
-QMainWindow,QDialog {background:#0c1422;}
-QFrame#sidebar {background:#101c2c;border-right:1px solid #233249;}
-QLabel#brand {font-size:23px;font-weight:700;color:#f0f5ff;}
-QLabel#eyebrow {font-size:10px;font-weight:600;color:#66d9bd;letter-spacing:2px;}
-QLabel#title {font-size:27px;font-weight:700;color:#f0f5ff;}
-QLabel#muted {color:#8fa3be;}
-QLabel#small {font-size:11px;color:#8fa3be;}
-QLabel#stat {font-size:30px;font-weight:700;color:#68dcc0;}
-QFrame#card {background:#131f30;border:1px solid #26384e;border-radius:12px;}
-QFrame#toolboxPage {background:#0c1422;}
+QWidget {font-family:"Microsoft YaHei UI","Segoe UI";font-size:13px;color:#F7F3E7;}
+QMainWindow,QDialog {background:#0D1424;}
+QFrame#sidebar {background:#101C30;border-right:1px solid #293F5D;}
+QLabel#brand {font-size:23px;font-weight:700;color:#F7F3E7;}
+QLabel#eyebrow {font-size:10px;font-weight:600;color:#F4BD67;letter-spacing:2px;}
+QLabel#title {font-size:27px;font-weight:700;color:#F7F3E7;}
+QLabel#muted {color:#AFBED2;}
+QLabel#small {font-size:11px;color:#AFBED2;}
+QLabel#stat {font-size:30px;font-weight:700;color:#A3DACA;}
+QFrame#card {background:#14243C;border:1px solid #293F5D;border-radius:12px;}
+QFrame#toolboxPage {background:#0D1424;}
 QLabel#cardtitle {font-size:17px;font-weight:600;}
-QPushButton {background:#22344b;border:1px solid #304763;border-radius:7px;padding:9px 15px;color:#dce8f8;}
-QPushButton:hover {background:#2b4260;}
-QPushButton:pressed {background:#172b41;}
-QPushButton:disabled {color:#60718a;background:#162236;border-color:#233249;}
-QPushButton#primary {background:#58d5b6;border-color:#58d5b6;color:#082b23;font-weight:600;}
-QPushButton#primary:hover {background:#80e2c9;}
-QPushButton#danger {color:#ffb4ab;background:#382732;border-color:#69414b;}
-QPushButton#nav {text-align:left;border:0;background:transparent;padding:13px 18px;color:#a9b9ce;}
-QPushButton#nav:checked {background:#203a49;color:#77e0c6;border-left:3px solid #63d6bb;border-radius:0;}
-QLineEdit,QPlainTextEdit,QTextEdit,QComboBox,QSpinBox,QDoubleSpinBox {background:#0d1727;border:1px solid #30445e;border-radius:6px;padding:8px;selection-background-color:#2e776c;}
-QLineEdit:focus,QPlainTextEdit:focus,QComboBox:focus {border-color:#66d9bd;}
-QComboBox QAbstractItemView {background:#152338;selection-background-color:#2b5365;}
-QTableWidget,QListWidget {background:#111e2e;alternate-background-color:#152438;border:1px solid #253950;border-radius:8px;gridline-color:#223349;selection-background-color:#24485a;}
-QHeaderView::section {background:#1a2b41;color:#9fb4d0;border:0;padding:10px;font-size:12px;}
+QPushButton {background:#203754;border:1px solid #37557A;border-radius:7px;padding:9px 15px;color:#F7F3E7;}
+QPushButton:hover {background:#37557A;}
+QPushButton:pressed {background:#203754;}
+QPushButton:disabled {color:#60718a;background:#182B46;border-color:#293F5D;}
+QPushButton#primary {background:#F4BD67;border-color:#F4BD67;color:#222032;font-weight:600;}
+QPushButton#primary:hover {background:#FFD79B;}
+QPushButton#danger {color:#FFAC96;background:#382732;border-color:#69414b;}
+QPushButton#nav {text-align:left;border:0;background:transparent;padding:13px 18px;color:#C6D4E5;}
+QPushButton#nav:checked {background:#3B3640;color:#F4BD67;border-left:3px solid #F4BD67;border-radius:0;}
+QLineEdit,QPlainTextEdit,QTextEdit,QComboBox,QSpinBox,QDoubleSpinBox {background:#101C30;border:1px solid #37557A;border-radius:6px;padding:8px;selection-background-color:#304E71;}
+QLineEdit:focus,QPlainTextEdit:focus,QComboBox:focus {border-color:#F4BD67;}
+QComboBox QAbstractItemView {background:#182B46;selection-background-color:#37557A;}
+QTableWidget,QListWidget {background:#14243C;alternate-background-color:#182B46;border:1px solid #293F5D;border-radius:8px;gridline-color:#283F5D;selection-background-color:#283F5D;}
+QHeaderView::section {background:#203754;color:#AFBED2;border:0;padding:10px;font-size:12px;}
 QTableWidget::item,QListWidget::item {padding:9px;}
-QTabWidget::pane {border:1px solid #26394f;border-radius:7px;padding:12px;}
-QTabBar::tab {background:#142136;padding:10px 18px;color:#8fa7c2;}
-QTabBar::tab:selected {color:#6ce0c1;background:#1d3545;}
+QTabWidget::pane {border:1px solid #293F5D;border-radius:7px;padding:12px;}
+QTabBar::tab {background:#14243C;padding:10px 18px;color:#AFBED2;}
+QTabBar::tab:selected {color:#F4BD67;background:#283F5D;}
 QCheckBox {spacing:8px;}
 QScrollArea {border:0;background:transparent;}
-QScrollBar:vertical {background:#0e1929;width:10px;} QScrollBar::handle:vertical {background:#334963;min-height:30px;border-radius:5px;}
-QToolTip {background:#21354b;color:#e6effb;border:1px solid #46728a;padding:6px;}
-QStatusBar {background:#101c2d;color:#94aec9;}
-QMessageBox {background:#132034;} QMenu {background:#18283d;}
+QScrollBar:vertical {background:#0D1424;width:10px;} QScrollBar::handle:vertical {background:#37557A;min-height:30px;border-radius:5px;}
+QToolTip {background:#203754;color:#F7F3E7;border:1px solid #46728a;padding:6px;}
+QStatusBar {background:#101C30;color:#AFBED2;}
+QMessageBox {background:#14243C;} QMenu {background:#203754;}
 '''
+
+from .design import CurrentPanel,THEME,glyph
+from . import clash
+STYLE+=THEME
 
 def label(text,kind=None,wrap=False):
     item = W.QLabel(text)
@@ -84,10 +88,10 @@ def table(headers):
     item.setEditTriggers(W.QAbstractItemView.EditTrigger.NoEditTriggers)
     item.setSelectionBehavior(W.QAbstractItemView.SelectionBehavior.SelectRows)
     item.setSelectionMode(W.QAbstractItemView.SelectionMode.SingleSelection)
-    item.setAlternatingRowColors(True)
+    item.setAlternatingRowColors(True);item.setShowGrid(False)
     item.verticalHeader().hide()
     item.horizontalHeader().setSectionResizeMode(W.QHeaderView.ResizeMode.Stretch)
-    item.verticalHeader().setDefaultSectionSize(48)
+    item.verticalHeader().setDefaultSectionSize(42)
     return item
 
 def fill(item,rows):
@@ -260,11 +264,22 @@ class MainWindow(W.QMainWindow):
         super().__init__()
         self.store,self.job = store,job
         self.engines = Engines(store,job)
+        legacy=store.data.get('integrations',{}).get('openclaw',{})
+        if legacy.get('enabled') and not legacy.get('opt_in'):
+            store.backup(store.root/('before-optional-plugin-'+str(time.time_ns())+'.dpapi'))
+            legacy['enabled']=False
+            store.save()
         self.openclaw=OpenClawIntegration(store,self.engines)
         self.process_routing=ProcessRouting(store,self.engines)
         self.last_network_fingerprint=None
         self.last_exit_check=0
         self.monitor_task=None
+        self.pending_start=set()
+        settings=self.store.data.get('initialization',{})
+        if settings.get('completed') and settings.get('auto_start'):
+            self.pending_start.update(settings.get('channel_ids',[]))
+        config=self.store.data.get('integrations',{}).get('openclaw',{})
+        if config.get('enabled') and config.get('channel_id'):self.pending_start.add(config['channel_id'])
         self.network = {}
         self.reports = {}
         self.tasks = []
@@ -277,22 +292,26 @@ class MainWindow(W.QMainWindow):
         sidebar = W.QFrame();sidebar.setObjectName('sidebar');sidebar.setFixedWidth(210)
         sl = W.QVBoxLayout(sidebar);sl.setContentsMargins(17,30,17,20);sl.setSpacing(8)
         sl.addWidget(label('CHANNEL / GUARD','eyebrow'));sl.addWidget(label('信道护航','brand'))
-        sl.addWidget(label('让应用进入指定的网络环境','small',True));sl.addSpacing(30)
+        sl.addSpacing(32)
         self.nav = []
         for i,(title,_,_) in enumerate(self.PAGES):
-            text=f'{i+1:02d}   {title}'
-            b = button(text,lambda checked=False,index=i:self.show_page(index),'nav');b.setCheckable(True);sl.addWidget(b);self.nav.append(b)
-        sl.addStretch();sl.addWidget(label('LOCAL / WINDOWS','eyebrow'))
-        sl.addWidget(label('配置仅保存在本机\n无账号 · 无遥测 · 无自动上传','small',True))
+            text='  '+title
+            b = button(text,lambda checked=False,index=i:self.show_page(index),'nav');b.setIcon(glyph([0xe80f,0xe71d,0xe701,0xe90f,0xe74c,0xe9d9,0xe713][i]));b.setIconSize(QtCore.QSize(21,21));b.setCheckable(True);sl.addWidget(b);self.nav.append(b)
+        sl.addStretch()
+        self.route_badge=label('系统分流未启用','small',True)
+        sl.addWidget(self.route_badge)
+        sl.addSpacing(6)
+        sl.addWidget(label('配置保存在本机','small'))
         sl.addWidget(label('v'+__version__+'  ·  '+('管理员模式' if is_admin() else '标准用户模式'),'small'))
         outer.addWidget(sidebar)
         content = W.QWidget();cl = W.QVBoxLayout(content);cl.setContentsMargins(28,25,28,18);cl.setSpacing(15)
-        self.page_title = label('信道工作台','title');cl.addWidget(self.page_title)
-        self.page_subtitle = label('创建信道，分配应用，再验证实际出口与环境。','muted',True);cl.addWidget(self.page_subtitle)
-        top = W.QHBoxLayout();top.addWidget(label('当前信道','small'))
-        self.channel_picker = W.QComboBox();self.channel_picker.setMinimumWidth(260);self.channel_picker.currentIndexChanged.connect(self.selection_changed)
-        top.addWidget(self.channel_picker);top.addStretch()
-        self.live = label('全部已停止','muted');top.addWidget(self.live);cl.addLayout(top)
+        top=W.QHBoxLayout()
+        self.page_title=label('信道工作台','title');top.addWidget(self.page_title);top.addStretch()
+        self.live=label('','muted');top.addWidget(self.live);top.addSpacing(16)
+        self.channel_picker=W.QComboBox();self.channel_picker.setFixedWidth(310)
+        self.channel_picker.currentIndexChanged.connect(self.selection_changed)
+        top.addWidget(self.channel_picker);cl.addLayout(top)
+        self.page_subtitle=label('','muted',True);cl.addWidget(self.page_subtitle)
         self.stack = W.QStackedWidget();cl.addWidget(self.stack,1);outer.addWidget(content,1)
         for _,_,builder in self.PAGES:getattr(self,builder)()
         self.statusBar().showMessage('就绪。启动信道不会自动切换系统代理；TUN 需单独启用。')
@@ -303,32 +322,75 @@ class MainWindow(W.QMainWindow):
 
     def build_dashboard(self):
         page = W.QWidget();layout = W.QVBoxLayout(page);layout.setContentsMargins(0,0,0,0);layout.setSpacing(15)
-        stats = W.QHBoxLayout();self.stats = []
-        for name in ('已保存信道','运行中信道','已分配应用'):
-            card = W.QFrame();card.setObjectName('card');l = W.QVBoxLayout(card);l.setContentsMargins(20,15,20,15)
-            l.addWidget(label(name,'small'));value=label('0','stat');self.stats.append(value);l.addWidget(value);stats.addWidget(card)
-        layout.addLayout(stats)
-        self.summary_card = W.QFrame();self.summary_card.setObjectName('card');s = W.QVBoxLayout(self.summary_card);s.setContentsMargins(23,20,23,20)
-        self.channel_name = label('','cardtitle');s.addWidget(self.channel_name)
-        self.channel_summary = label('','muted',True);self.channel_summary.setTextFormat(QtCore.Qt.TextFormat.PlainText);s.addWidget(self.channel_summary)
-        self.protection_status = label('信道尚未启动','small',True);s.addWidget(self.protection_status)
+        upper=W.QHBoxLayout();upper.setSpacing(14)
+        self.summary_card=CurrentPanel()
+        s=W.QVBoxLayout(self.summary_card);s.setContentsMargins(24,20,24,20);s.setSpacing(10)
+        self.protection_status=label('','mint',True);s.addWidget(self.protection_status)
+        self.channel_name=label('','hero');self.channel_name.setTextFormat(QtCore.Qt.PlainText)
+        self.channel_name.setSizePolicy(W.QSizePolicy.Ignored,W.QSizePolicy.Preferred);s.addWidget(self.channel_name)
+        self.channel_summary=label('','muted',True);self.channel_summary.setTextFormat(QtCore.Qt.PlainText);s.addWidget(self.channel_summary)
+        s.addStretch()
         actions=W.QHBoxLayout()
-        self.start_button=button('启动信道',self.start_selected,'primary');actions.addWidget(self.start_button)
-        actions.addWidget(button('停止信道',self.stop_selected));actions.addWidget(button('打开专用浏览器',self.open_browser))
-        actions.addWidget(button('检测这条信道',self.run_diagnostics));s.addLayout(actions);layout.addWidget(self.summary_card)
-        bar=W.QHBoxLayout();bar.addWidget(button('＋ 新建信道',self.new_channel));bar.addWidget(button('编辑信道',self.edit_channel))
-        bar.addWidget(button('复制信道',self.clone_channel));bar.addWidget(button('删除信道',self.delete_channel))
-        bar.addWidget(button('VPN 分流对接',self.vpn_handoff));bar.addStretch();layout.addLayout(bar)
-        row=W.QHBoxLayout();row.addWidget(button('初始化向导',self.initialization_wizard,'primary'))
-        row.addWidget(button('立即自动检测',lambda:self.monitor_tick(force=True)))
-        self.monitor_note=label('自动检测尚未启用；可通过初始化向导设置。','small',True)
-        row.addWidget(self.monitor_note,1);layout.addLayout(row)
-        self.setup_note=label('正在识别本机网络并生成信道预设…','muted',True)
-        setup=W.QHBoxLayout();setup.addWidget(self.setup_note,1);setup.addWidget(button('重新识别并预设',self.scan));layout.addLayout(setup)
-        self.channel_table=table(['信道','出口','网卡','环境','状态']);self.channel_table.itemSelectionChanged.connect(self.table_select)
+        self.start_button=button('启动信道',self.start_selected,'primary')
+        self.stop_button=button('停止',self.stop_selected)
+        actions.addWidget(self.start_button);actions.addWidget(self.stop_button)
+        actions.addWidget(button('专用浏览器',self.open_browser))
+        actions.addWidget(button('检测出口',self.run_diagnostics));actions.addStretch()
+        s.addLayout(actions);upper.addWidget(self.summary_card,2)
+        card=W.QFrame();card.setObjectName('card');col=W.QVBoxLayout(card);col.setContentsMargins(20,20,20,20);col.setSpacing(10)
+        col.addWidget(label('Clash Verge','cardtitle'))
+        self.clash_status=label('正在识别本机入口','mint',True);col.addWidget(self.clash_status)
+        self.clash_address=label('','muted',True);col.addWidget(self.clash_address)
+        col.addWidget(label('节点由 Clash 管理，实际出口请单独检测。','small',True));col.addStretch()
+        line=W.QHBoxLayout();self.clash_btn=button('选用此信道',self.choose_clash)
+        self.clash_btn.setEnabled(False);line.addWidget(self.clash_btn)
+        line.addWidget(button('重新扫描',self.scan));col.addLayout(line)
+        upper.addWidget(card,1);layout.addLayout(upper)
+        self.clash_port=None
+        self.clash_timer=QtCore.QTimer(self);self.clash_timer.timeout.connect(self.check_clash);self.clash_timer.start(12000)
+        bar=W.QHBoxLayout();bar.addWidget(label('信道列表','cardtitle'));bar.addSpacing(14)
+        self.stats=[]
+        for name in ('已保存','运行中','应用'):
+            value=label('0','stat');self.stats.append(value);bar.addWidget(value);bar.addWidget(label(name,'small'));bar.addSpacing(12)
+        bar.addStretch()
+        bar.addWidget(button('＋ 新建',self.new_channel));bar.addWidget(button('编辑',self.edit_channel))
+        more=W.QPushButton('更多   ');menu=W.QMenu(more)
+        for title,fn in [('复制信道',self.clone_channel),('VPN 分流对接',self.vpn_handoff),('初始化向导',self.initialization_wizard),('立即自动检测',lambda:self.monitor_tick(force=True)),('删除信道',self.delete_channel)]:
+            menu.addAction(title).triggered.connect(fn)
+        more.setMenu(menu);bar.addWidget(more);layout.addLayout(bar)
+        self.channel_table=table(['信道名称','出口','网卡','时区','状态'])
+        self.channel_table.itemSelectionChanged.connect(self.table_select)
         layout.addWidget(self.channel_table,1)
-        layout.addWidget(label('专用浏览器继承环境配置。普通应用需要选择接入方式；“引擎运行”不代表已经完成防泄露验证。','small',True))
+        self.setup_note=label('正在扫描本机网络…','small',True);layout.addWidget(self.setup_note)
+        self.monitor_note=label('自动检测未启用，可在「更多」中打开初始化向导。','small',True);layout.addWidget(self.monitor_note)
         self.stack.addWidget(page)
+
+    def check_clash(self):
+        if getattr(self,'clash_task',None) or self.busy:return
+        self.clash_task=Task(clash.inspect)
+        self.clash_task.signals.done.connect(self.update_clash)
+        self.clash_task.signals.error.connect(lambda _:self.update_clash((None,'读取入口失败')))
+        QtCore.QThreadPool.globalInstance().start(self.clash_task)
+
+    def update_clash(self,result):
+        self.clash_task=None
+        self.clash_port,status=result
+        self.clash_status.setText(status)
+        self.clash_status.setStyleSheet('color:#A3DACA' if self.clash_port else 'color:#FFAC96')
+        self.clash_address.setText(f'SOCKS5    127.0.0.1:{self.clash_port}' if self.clash_port else '请启动 Clash Verge 后重新扫描')
+        self.sync_clash()
+
+    def sync_clash(self):
+        c=clash.match_channel(self.store.data['channels'],self.clash_port)
+        selected=bool(c and self.current()==c)
+        self.clash_btn.setEnabled(bool(c and not selected and not self.busy))
+        self.clash_btn.setText('当前已选' if selected else '选用此信道' if c or not self.clash_port else '需重新扫描')
+
+    def choose_clash(self):
+        c=clash.match_channel(self.store.data['channels'],self.clash_port)
+        if c and not self.busy:
+            self.channel_picker.setCurrentIndex(self.channel_picker.findData(c['id']))
+            self.statusBar().showMessage('已选中 Clash 信道。启动后，可到「应用接入」分配程序。')
 
     def build_apps(self):
         page=W.QWidget();l=W.QVBoxLayout(page);l.setContentsMargins(0,0,0,0)
@@ -382,11 +444,13 @@ class MainWindow(W.QMainWindow):
         page=W.QWidget();l=W.QVBoxLayout(page);l.setContentsMargins(0,0,0,0);l.setSpacing(15)
         l.addWidget(label('内置接入扩展 · 1 项','small'))
         card=W.QFrame();card.setObjectName('card');c=W.QVBoxLayout(card);c.setContentsMargins(22,20,22,20);c.setSpacing(14)
-        c.addWidget(label('WSL OpenClaw','cardtitle'))
+        c.addWidget(label('OpenClaw   /   可选插件','cardtitle'))
         c.addWidget(label('将 WSL 内的 OpenClaw 服务接入当前信道，无需把整个 node.exe 或 WSL 分配到信道。','muted',True))
         self.openclaw_note=label('尚未接入。选择上方信道后，可手动连接并验证实际出口。','small',True);c.addWidget(self.openclaw_note)
         row=W.QHBoxLayout();row.addWidget(button('将 WSL OpenClaw 接入当前信道',self.connect_openclaw,'primary'))
-        row.addWidget(button('验证 OpenClaw 实际出口',self.verify_openclaw));row.addStretch();c.addLayout(row)
+        self.verify_oc=button('验证出口',self.verify_openclaw)
+        self.off_oc=button('停用接入',self.disable_openclaw)
+        row.addWidget(self.verify_oc);row.addWidget(self.off_oc);row.addStretch();c.addLayout(row)
         c.addWidget(label('接入操作会修改 OpenClaw 服务的代理配置并重启该服务；验证按钮读取实际服务环境发起请求。','small',True));l.addWidget(card)
         l.addWidget(label('目前仅整理已有的内置接入扩展，暂不支持安装第三方插件。','muted',True))
         l.addStretch();self.stack.addWidget(page)
@@ -403,28 +467,49 @@ class MainWindow(W.QMainWindow):
         self.stack.addWidget(page)
 
     def build_settings(self):
-        page=W.QWidget();l=W.QVBoxLayout(page);l.setContentsMargins(0,0,0,0)
-        card=W.QFrame();card.setObjectName('card');c=W.QVBoxLayout(card);c.setContentsMargins(22,18,22,18)
-        c.addWidget(label('本地数据与恢复','cardtitle'))
-        self.startup_checkbox=W.QCheckBox('开机自启')
-        self.startup_checkbox.setToolTip('登录当前 Windows 用户后自动启动信道护航。')
-        try:self.startup_checkbox.setChecked(startup_enabled())
-        except OSError as exc:
-            self.startup_checkbox.setEnabled(False);self.startup_checkbox.setToolTip('无法读取开机自启设置：'+str(exc))
-        self.startup_checkbox.toggled.connect(self.toggle_startup);c.addWidget(self.startup_checkbox)
-        c.addWidget(label('数据目录：'+str(self.store.root),'muted',True))
-        c.addWidget(label('配置由当前 Windows 用户加密。浏览器资料也保存在此目录。退出时停止本工具引擎与受管子进程；不修改系统时区，不自动启用系统代理。','muted',True))
-        row=W.QHBoxLayout();row.addWidget(button('打开数据目录',lambda:os.startfile(str(self.store.root))));row.addWidget(button('备份加密配置',self.backup));row.addWidget(button('恢复加密配置',self.restore));c.addLayout(row)
-        row=W.QHBoxLayout();row.addWidget(button('管理员重启',self.restart_admin));row.addWidget(button('停止全部信道',self.stop_all));row.addWidget(button('打开使用说明',self.open_readme));c.addLayout(row);l.addWidget(card)
-        l.addWidget(label('本工具创建的直连阻断规则','cardtitle'))
-        self.guard_table=table(['规则','说明','启用状态']);l.addWidget(self.guard_table,1)
-        row=W.QHBoxLayout();row.addWidget(button('刷新规则',self.refresh_guards));row.addWidget(button('移除选中规则',self.remove_selected_guard));row.addStretch();l.addLayout(row)
-        l.addWidget(label('移除阻断规则会恢复该应用的系统联网能力。即使工具异常退出，这些规则也会保留，可在这里恢复。\nTUN 未提供独立于引擎的系统级 Kill Switch。深层浏览器指纹与机房 IP 识别不在第一版保证范围。','small',True))
-        self.stack.addWidget(page)
+        page=W.QWidget();l=W.QVBoxLayout(page);l.setContentsMargins(0,0,0,0);l.setSpacing(18)
+        def section(title):
+            card=W.QFrame();card.setObjectName('card')
+            box=W.QVBoxLayout(card);box.setContentsMargins(22,18,22,18);box.setSpacing(12)
+            header=W.QHBoxLayout();header.addWidget(label(title,'cardtitle'));header.addStretch()
+            box.addLayout(header);return card,box,header
+        card,box,row=section('启动与运行')
+        self.startup_checkbox=W.QCheckBox('登录 Windows 时启动此版本')
+        try:
+            from .startup import current_startup
+            active=current_startup()
+            self.startup_checkbox.setChecked(active)
+            if not active and startup_enabled():
+                self.startup_checkbox.setText('自启指向其他版本，勾选改用此版本')
+        except OSError:self.startup_checkbox.setEnabled(False)
+        self.startup_checkbox.toggled.connect(self.toggle_startup)
+        row.addWidget(self.startup_checkbox)
+        line=W.QHBoxLayout()
+        line.addWidget(label('退出会停止信道及受管应用。','muted',True),1)
+        line.addWidget(button('使用说明',self.open_readme));line.addWidget(button('管理员重启',self.restart_admin))
+        line.addWidget(button('停止全部信道',self.stop_all,'danger'));box.addLayout(line);l.addWidget(card)
+        card,box,row=section('本地数据')
+        row.addWidget(button('打开目录',lambda:os.startfile(str(self.store.root))))
+        line=W.QHBoxLayout();text=label(str(self.store.root)+'\n配置已加密，仅当前 Windows 用户可恢复。','muted',True)
+        text.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
+        line.addWidget(text,1);line.addWidget(button('备份配置',self.backup));line.addWidget(button('恢复配置',self.restore))
+        box.addLayout(line);l.addWidget(card)
+        card,box,row=section('直连阻断规则')
+        row.addWidget(button('刷新',self.refresh_guards))
+        self.remove_guard_btn=button('移除选中规则',self.remove_selected_guard)
+        row.addWidget(self.remove_guard_btn);self.remove_guard_btn.setEnabled(False)
+        self.guard_table=table(['规则','说明','启用状态'])
+        self.guard_table.itemSelectionChanged.connect(lambda:self.remove_guard_btn.setEnabled(bool(self.guard_table.selectedItems())))
+        self.guard_empty=label('等待读取规则','muted',True)
+        self.guard_empty.setMinimumHeight(46)
+        self.guard_table.hide();box.addWidget(self.guard_empty,1);box.addWidget(self.guard_table,1)
+        box.addWidget(label('规则在退出后仍然生效。移除规则会恢复对应应用的直连能力。','small',True))
+        l.addWidget(card,1);self.guard_space=W.QWidget();l.addWidget(self.guard_space,1);self.stack.addWidget(page)
 
     def toggle_startup(self,enabled):
         try:
             set_startup(enabled,self.store.root)
+            self.startup_checkbox.setText('登录 Windows 时启动此版本')
             self.statusBar().showMessage('开机自启已开启。' if enabled else '开机自启已关闭。',5000)
         except OSError as exc:
             self.startup_checkbox.blockSignals(True)
@@ -458,22 +543,14 @@ class MainWindow(W.QMainWindow):
             form.addRow('直连加密 DNS',doh);layout.addLayout(form)
             auto=W.QCheckBox('每 30 秒检测网络变化，每 5 分钟复查出口');auto.setChecked(True);layout.addWidget(auto)
             env=W.QCheckBox('按实测出口更新新浏览器会话的时区和语言');env.setChecked(True);layout.addWidget(env)
-            oc=W.QCheckBox('将 Ubuntu 内现有 OpenClaw 服务接入直连（会重启该服务）')
-            oc.setChecked(bool(self.store.data.get('integrations',{}).get('openclaw',{}).get('enabled')));layout.addWidget(oc)
             layout.addWidget(label('不会修改 VPN 客户端安全设置、系统时区或防火墙。新的 VPN 若需要应用排除，请用“VPN 分流对接”复制直连内核路径。选项不明确时保留原信道并提示。','small',True))
             layout.addStretch();buttons=W.QDialogButtonBox(W.QDialogButtonBox.StandardButton.Ok|W.QDialogButtonBox.StandardButton.Cancel)
             buttons.button(W.QDialogButtonBox.StandardButton.Ok).setText('初始化并检测');buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject);layout.addWidget(buttons)
             if dialog.exec()!=W.QDialog.DialogCode.Accepted:return
             settings=dict(direct=direct.currentData(),vpn=vpn.currentData(),doh=doh.currentText(),monitor=auto.isChecked(),environment_auto=env.isChecked())
             if not settings['direct']:W.QMessageBox.warning(self,'未发现 Wi-Fi','请先连接本机 Wi-Fi，再重新初始化。');return
-            connect=oc.isChecked()
             def run():
-                result=initialize(self.store,self.engines,info,settings)
-                if connect:
-                    c=self.store.channel(result[0]['id'])
-                    result.append({'openclaw':self.openclaw.configure(c,info)})
-                    self.store.save()
-                return result
+                return initialize(self.store,self.engines,info,settings)
             def applied(result):
                 self.monitor_note.setText('初始化完成；失败项目保持未验证。自动检测 '+('已启用' if auto.isChecked() else '已关闭'))
                 atomic_write(self.store.root/'reports'/'initialization.json',json.dumps(result,ensure_ascii=False,indent=2).encode())
@@ -481,12 +558,28 @@ class MainWindow(W.QMainWindow):
             self.work('初始化并检测',run,applied)
         self.work('初始化：识别网络',scan_network,ready)
 
+    def disable_openclaw(self):
+        if self.busy:return
+        config=self.store.data.get('integrations',{}).get('openclaw',{})
+        if W.QMessageBox.question(self,'停用接入','停止本地接入桥和自动恢复。不会更改 WSL 内已有的代理设置，仍在使用该代理的服务可能断网。')!=W.QMessageBox.Yes:return
+        self.openclaw.close()
+        config.update(enabled=False,opt_in=False)
+        self.store.save();self.refresh_channels()
+        self.monitor_note.setText('已停用可选插件')
+
     def connect_openclaw(self):
         c=self.current()
         if not c:return
         def run():
             self.engines.start(copy.deepcopy(c))
-            info=scan_network();result=self.openclaw.configure(c,info);self.store.save();return result
+            info=scan_network()
+            config=self.store.data.setdefault('integrations',{}).setdefault('openclaw',{})
+            previous=copy.deepcopy(config)
+            try:
+                result=self.openclaw.configure(c,info)
+                config.update(enabled=True,opt_in=True);self.store.save();return result
+            except Exception:
+                self.openclaw.close();config.clear();config.update(previous);raise
         self.work('接入 WSL OpenClaw（重启服务）',run,self.openclaw_result)
 
     def verify_openclaw(self):
@@ -504,8 +597,9 @@ class MainWindow(W.QMainWindow):
 
     def monitor_tick(self,force=False):
         policy=self.store.data.get('monitor',{})
-        if self.busy or (not force and not policy.get('enabled')):return
-        channels=[copy.deepcopy(c) for c in self.store.data['channels'] if c['id'] in self.engines.active]
+        if self.busy or (not force and not policy.get('enabled') and not self.pending_start):return
+        eligible=set(self.engines.active)|self.pending_start
+        channels=[copy.deepcopy(c) for c in self.store.data['channels'] if c['id'] in eligible]
         if not channels:
             self.monitor_note.setText('自动检测已启用；等待启动信道' if policy.get('enabled') else '自动检测未启用');return
         previous=self.last_network_fingerprint
@@ -514,28 +608,16 @@ class MainWindow(W.QMainWindow):
             info=scan_network();signature=fingerprint(info);changed=previous is not None and signature!=previous
             results=[]
             for c in channels:
-                target,message=binding(c,info)
-                row={'id':c['id'],'message':message}
-                if target is None:
-                    self.engines.pause(c['id']);row.update(paused=True);results.append(row);continue
-                runtime=self.engines.active[c['id']]
-                if c.get('suggested_environment') and any(p.poll() is None for p in runtime['browsers']):
-                    self.engines.pause(c['id']);row.update(paused=True,message='请关闭专用浏览器并重新初始化地区环境');results.append(row);continue
-                if target!=c.get('interface') or runtime['process'].poll() is not None:
-                    c['interface']=target
-                    try:self.engines.rebind(c);row['interface']=target
-                    except Exception:row.update(paused=True,message='网卡重绑定失败，信道已暂停；未切换到系统出口');results.append(row);continue
-                if due or changed:
+                row=restore_channel(self.engines,c,info)
+                if not row.get('paused') and (due or changed or row.get('started')):
                     row['observation']=observe(self.engines.proxy(c['id']))
                 results.append(row)
             integration_result=None
             integration=self.store.data.get('integrations',{}).get('openclaw',{})
-            if integration.get('enabled') and (changed or due or self.openclaw.bridge is None):
+            if integration.get('enabled'):
                 try:
-                    state=wsl_call(integration.get('distro','Ubuntu'))
-                    if self.openclaw.bridge is None or state['host']!=integration.get('host') or state['peer']!=integration.get('peer'):
-                        integration_result=self.openclaw.configure(self.store.channel(integration['channel_id']),info,integration.get('distro','Ubuntu'))
-                except Exception:integration_result={'error':'WSL 接入未恢复，请重新初始化；未切换系统出口'}
+                    integration_result=self.openclaw.restore(self.store.channel(integration['channel_id']),info,integration.get('distro','Ubuntu'))
+                except Exception:integration_result={'error':'WSL 接入暂未恢复，下次检测时重试'}
             return dict(network=info,signature=signature,changed=changed,checked=due or changed,results=results,openclaw=integration_result)
         def complete(result):
             self.network=result['network'];self.last_network_fingerprint=result['signature']
@@ -545,6 +627,7 @@ class MainWindow(W.QMainWindow):
                 c=self.store.channel(row['id'])
                 if row.get('interface'):c['interface']=row['interface']
                 c['monitor_paused']=bool(row.get('paused'))
+                if not c['monitor_paused']:self.pending_start.discard(c['id'])
                 if row.get('message'):messages.append(c['name']+'：'+row['message'])
                 observation=row.get('observation')
                 if observation is None:continue
@@ -571,7 +654,7 @@ class MainWindow(W.QMainWindow):
                 if result['openclaw'].get('error'):messages.append(result['openclaw']['error'])
                 else:self.openclaw_result(result['openclaw'])
             config=self.store.data.get('integrations',{}).get('openclaw',{})
-            if config.get('enabled') and self.openclaw.bridge is None:messages.append('OpenClaw 接入桥未运行，请重新初始化')
+            if config.get('enabled') and self.openclaw.bridge is None:messages.append('可选插件未连接，可在「插件」中停用')
             self.monitor_note.setText('；'.join(messages) or ('自动检测正常 · '+time.strftime('%H:%M:%S')+' · 最近出口复查 '+time.strftime('%H:%M:%S',time.localtime(time.time()-(time.monotonic()-self.last_exit_check)))))
             sanitized=copy.deepcopy(result)
             sanitized['network']['system_proxy']={'enabled':bool(result['network'].get('system_proxy',{}).get('enabled'))}
@@ -584,7 +667,7 @@ class MainWindow(W.QMainWindow):
         return self.app_rows[row]
 
     def show_page(self,index):
-        self.stack.setCurrentIndex(index)
+        self.stack.setCurrentIndex(index);self.page_subtitle.setVisible(index not in (0,6));self.live.setVisible(index!=6);self.channel_picker.setVisible(index!=6)
         title,subtitle,builder=self.PAGES[index]
         self.page_title.setText(title);self.page_subtitle.setText(subtitle)
         for i,b in enumerate(self.nav):b.setChecked(i==index)
@@ -617,7 +700,7 @@ class MainWindow(W.QMainWindow):
         for c in channels:self.channel_picker.addItem(c['name']+'  ·  '+self.state(c['id']),c['id'])
         index=self.channel_picker.findData(identity);self.channel_picker.setCurrentIndex(max(0,index));self.channel_picker.blockSignals(False)
         self.channel_table.blockSignals(True)
-        fill(self.channel_table,[[c['name'],c['node'].get('name',c['node']['type']) if c.get('node') else '待导入节点' if c.get('setup_required') else '不额外使用代理',
+        fill(self.channel_table,[[c['name'],('Clash Verge' if c.get('name','').startswith('Clash Verge ·') else c['node'].get('name',c['node']['type'])) if c.get('node') else '待导入节点' if c.get('setup_required') else '不额外使用代理',
                                   c['interface'] or '系统路由',c['timezone'],self.state(c['id'])] for c in channels])
         self.channel_table.blockSignals(False)
         self.selection_changed()
@@ -640,15 +723,15 @@ class MainWindow(W.QMainWindow):
             self.channel_summary.setText('点击「新建信道」，添加网络出口与环境配置。')
             self.protection_status.setText('当前未提供信道保护')
             self.app_rows=[];fill(self.app_table,[]);self.render_report();self.tick();return
-        self.channel_name.setText(c['name'])
+        self.channel_name.setText(c['name']);self.channel_name.setToolTip(c['name'])
+        self.channel_table.blockSignals(True);self.channel_table.selectRow(self.channel_picker.currentIndex());self.channel_table.blockSignals(False)
         node=c.get('node');endpoint=f"{node['type']} · {node.get('server')}:{node.get('port')}" if node else '等待填写海外服务器节点' if c.get('setup_required') else '跟随所选网络，不额外使用代理'
         discovery=c.get('discovery',{})
         detail='\n预设：'+discovery.get('detail','') if discovery.get('managed') else ''
         if c.get('external_vpn_pending'):detail+='\n待配置外部 VPN：仅将本信道独立内核加入绕过列表，随后重新检测实际出口。'
         if discovery.get('environment_source'):detail+='\n'+discovery['environment_source']
-        self.channel_summary.setText(f"出口：{endpoint}\n网卡：{c['interface'] or '跟随系统路由（可能经过现有 VPN）'}\n环境：{c['timezone']}  /  {c['locale']}  /  {'拒绝定位' if c['geo']=='deny' else '指定定位'}"+detail)
-        runtime=self.engines.active.get(c['id'])
-        self.protection_status.setText(f"{self.state(c['id'])} · "+(f"本地代理端口 {runtime['port']} · 含认证 · 检测结果见「检测与记录」" if runtime else '启动后才可接入应用；当前尚未提供信道保护'))
+        self.channel_summary.setText(f"{endpoint}   ·   {c['interface'] or '系统路由'}\n{c['timezone']}   /   {c['locale']}   /   {'拒绝定位' if c['geo']=='deny' else '指定定位'}")
+        self.channel_summary.setToolTip(detail.strip())
         self.app_rows=[(channel,app) for channel in self.store.data['channels'] for app in channel.get('apps',[])]
         def app_status(channel,app):
             runtime=self.engines.active.get(channel['id'],{})
@@ -658,7 +741,10 @@ class MainWindow(W.QMainWindow):
         for i,(_,app) in enumerate(self.app_rows):
             self.app_table.item(i,1).setToolTip(app['path']+'\n目录范围：\n'+'\n'.join(app.get('routing_roots',[])))
         integration=self.store.data.get('integrations',{}).get('openclaw',{})
-        if integration.get('enabled'):
+        enabled=bool(integration.get('enabled'))
+        self.off_oc.setEnabled(enabled);self.verify_oc.setEnabled(enabled)
+        if not enabled:self.openclaw_note.setText('未启用。不会启动 WSL 或检查 OpenClaw。')
+        if enabled:
             name=self.store.channel(integration['channel_id'])['name']
             self.openclaw_note.setText('OpenClaw（WSL / '+integration.get('distro','Ubuntu')+'）→ '+name+'；'+('接入桥运行中' if self.openclaw.bridge else '等待恢复接入桥'))
         self.render_report();self.tick()
@@ -668,10 +754,22 @@ class MainWindow(W.QMainWindow):
         if 0<=row<len(self.store.data['channels']):self.channel_picker.setCurrentIndex(row)
 
     def tick(self):
+        self.sync_clash()
+        cur=self.current()
+        runtime=self.engines.active.get(cur['id']) if cur else None
+        running=runtime and runtime['process'].poll() is None
+        self.start_button.setEnabled(bool(cur and not self.busy and not running))
+        self.stop_button.setEnabled(bool(runtime and not self.busy))
+        if cur:
+            state=self.state(cur['id'])
+            if running:state+=f"    /    本地端口 {runtime['port']}"
+            elif state=='可接入 · 待实测':state='未启动    /    出口待实测'
+            self.protection_status.setText(('●   ' if running else '○   ')+state)
+            self.protection_status.setStyleSheet('color:#A3DACA' if running else 'color:#C6D4E5')
         channels=self.store.data['channels']
         live=sum(1 for r in list(self.engines.active.values()) if r['process'].poll() is None)
         self.stats[0].setText(str(len(channels)));self.stats[1].setText(str(live));self.stats[2].setText(str(sum(len(c['apps']) for c in channels)+bool(self.store.data.get('integrations',{}).get('openclaw',{}).get('enabled'))))
-        self.live.setText(f'{live} 条信道运行中' if live else '全部已停止')
+        self.live.setText('当前信道')
         router=self.engines.router
         self.tun_status.setText(('全局 TUN' if router.get('global_channel') else '应用 TUN')+' 运行中' if router and router['process'].poll() is None else 'TUN 未启用')
         if self.process_routing.enabled:
@@ -679,14 +777,19 @@ class MainWindow(W.QMainWindow):
             except Exception as exc:self.process_note.setText('规则更新失败，保留之前规则：'+str(exc))
         process_state=self.process_routing.status()
         state=process_state['state']
+        pending=self.store.data.get('process_routing',{}).get('enabled')
+        self.route_badge.setText({'running':'●  系统分流运行中','starting':'○  分流等待确认','stopping':'○  分流正在停止','error':'○  系统分流异常'}.get(state,'○  分流未接管' if pending else '○  系统分流关闭'))
+        self.route_badge.setStyleSheet('color:#A3DACA' if state=='running' else 'color:#FFAC96' if pending else 'color:#AFBED2')
         if state=='running':self.process_note.setText(f"系统分流运行中 · {process_state.get('rule_count',0)} 条规则 · {len(process_state.get('flows',[]))} 条实际转发流 · {process_state.get('blocked',0)} 条阻断规则")
         elif state=='error':self.process_note.setText(process_state.get('message','系统接管未生效'))
         elif state=='starting':self.process_note.setText('等待管理员确认或驱动就绪；当前尚不能确认系统接管')
         elif state=='stopping':self.process_note.setText('正在停止系统分流，请等待驱动退出')
-        else:self.process_note.setText('系统分流未启用 · 新连接使用系统网络；独立浏览器 / OpenClaw 另行接入')
+        else:self.process_note.setText('系统分流未启用 · 新连接使用系统网络；独立浏览器另行接入')
         for i,c in enumerate(channels):
             cell=self.channel_table.item(i,4)
-            if cell:cell.setText(self.state(c['id']))
+            if cell:
+                status=self.state(c['id']);cell.setText(status);cell.setToolTip(status)
+                cell.setForeground(QtGui.QColor('#A3DACA' if status=='运行中' else '#C6D4E5' if '可接入' in status else '#AFBED2'))
         for i,(channel,app) in enumerate(getattr(self,'app_rows',[])):
             runtime=self.engines.active.get(channel['id'],{})
             entry=runtime.get('launches',{}).get(str(Path(app['path']).resolve()).casefold())
@@ -719,11 +822,11 @@ class MainWindow(W.QMainWindow):
     def vpn_handoff(self):
         channel=self.current()
         if not channel:return
-        core=self.engines.prepare_core(channel['id'])
+        core=self.engines.prepare_core(channel['id'],channel=channel)
         dialog=W.QDialog(self);dialog.setWindowTitle('外部 VPN 分流对接');dialog.resize(760,300)
         layout=W.QVBoxLayout(dialog)
         layout.addWidget(label(channel['name'],'cardtitle'))
-        layout.addWidget(label('每条信道使用独立内核文件。需要本机直连时，将下面这个文件加入外部 VPN 的「绕过 / 排除应用」列表。美国 VPN 信道的内核不要加入。\n受管浏览器仍通过本工具接入，不需要排除整个浏览器或 ChannelGuard.exe。\nZoogVPN 开启 Kill Switch 且关闭分流时，可能拒绝网卡直连；需要在 ZoogVPN 中手动配置。本工具不修改其安全开关。','muted',True))
+        layout.addWidget(label('每条信道使用独立内核文件。Wi-Fi 直连信道已绑定网卡，请先实测出口。若外部 VPN 阻断该网卡，可在 VPN 的分流设置中单独测试排除该内核。','muted',True))
         field=W.QLineEdit(str(core));field.setReadOnly(True);layout.addWidget(field)
         row=W.QHBoxLayout();row.addWidget(button('复制内核路径',lambda:W.QApplication.clipboard().setText(str(core))))
         row.addWidget(button('打开所在文件夹',lambda:os.startfile(str(core.parent))));row.addStretch();row.addWidget(button('关闭',dialog.accept));layout.addLayout(row)
@@ -785,9 +888,9 @@ class MainWindow(W.QMainWindow):
 
     def stop_selected(self):
         c=self.current()
-        if c:self.work('停止信道',lambda:self.engines.stop(c['id']))
+        if c:self.work('停止信道',lambda:self.engines.stop(c['id']),lambda _:self.pending_start.discard(c['id']))
 
-    def stop_all(self):self.work('停止全部信道',self.engines.stop_all)
+    def stop_all(self):self.work('停止全部信道',self.engines.stop_all,lambda _:self.pending_start.clear())
 
     def open_browser(self,url=''):
         if isinstance(url,bool):url=''
@@ -804,6 +907,7 @@ class MainWindow(W.QMainWindow):
         self.work('识别网络并预置信道',discover,self.scanned)
 
     def scanned(self,info):
+        QtCore.QTimer.singleShot(0,self.check_clash)
         self.network=info;self.scan_time.setText('上次扫描 '+time.strftime('%H:%M:%S'))
         added=reconcile(self.store,info,set(self.engines.active))
         count=sum(1 for c in self.store.data['channels'] if c.get('discovery'))
@@ -818,34 +922,33 @@ class MainWindow(W.QMainWindow):
         if not getattr(self,'startup_restored',False):
             self.startup_restored=True
             settings=self.store.data.get('initialization',{})
-            if settings.get('completed') and settings.get('auto_start'):
+            if (settings.get('completed') and settings.get('auto_start')) or self.store.data.get('integrations',{}).get('openclaw',{}).get('enabled'):
                 QtCore.QTimer.singleShot(300,self.restore_initialized)
             elif self.store.data.get('process_routing',{}).get('enabled'):
-                QtCore.QTimer.singleShot(400,self.start_process_routing)
+                QtCore.QTimer.singleShot(400,self.restore_routing)
 
     def restore_initialized(self):
         if self.busy:QtCore.QTimer.singleShot(500,self.restore_initialized);return
+        config=self.store.data.get('integrations',{}).get('openclaw',{})
         def run():
             info=scan_network();results=[]
-            for identity in self.store.data.get('initialization',{}).get('channel_ids',[]):
-                c=self.store.channel(identity)
-                target,message=binding(c,info)
-                if target is None:
-                    c['monitor_paused']=True;results.append(c['name']+' 未连接');continue
-                c['interface']=target
-                try:self.engines.start(copy.deepcopy(c));c['monitor_paused']=False
-                except Exception:c['monitor_paused']=True;results.append(c['name']+' 启动未完成')
-            config=self.store.data.get('integrations',{}).get('openclaw',{})
+            for c in self.store.data['channels']:
+                if c['id'] not in self.pending_start:continue
+                row=restore_channel(self.engines,c,info)
+                c['monitor_paused']=bool(row.get('paused'))
+                if row.get('interface'):c['interface']=row['interface']
+                if row.get('message'):results.append(c['name']+'：'+row['message'])
+                if not c['monitor_paused']:self.pending_start.discard(c['id'])
             if config.get('enabled'):
-                try:self.openclaw.prepare(self.store.channel(config['channel_id']),info,config.get('distro','Ubuntu'))
-                except Exception:results.append('OpenClaw 接入桥恢复失败，请重新初始化')
+                try:self.openclaw.restore(self.store.channel(config['channel_id']),info,config.get('distro','Ubuntu'))
+                except Exception:results.append('OpenClaw 接入暂未恢复，下次检测时重试')
             self.store.save()
             return results
         def complete(messages):
             self.monitor_note.setText('；'.join(messages) or '初始化配置已恢复；正在复查实际出口')
             QtCore.QTimer.singleShot(200,lambda:self.monitor_tick(force=True))
             if self.store.data.get('process_routing',{}).get('enabled'):
-                QtCore.QTimer.singleShot(700,self.start_process_routing)
+                QtCore.QTimer.singleShot(700,self.restore_routing)
         self.work('恢复初始化信道',run,complete,quiet=True)
 
     def assign_path(self,path):
@@ -929,6 +1032,13 @@ class MainWindow(W.QMainWindow):
         if self.process_routing.enabled and any(c.get('apps') and not c.get('native_udp') for c in self.store.data['channels']):
             self.work('准备新增应用的 TCP / UDP 信道',self.prepare_process_channels)
 
+    def restore_routing(self):
+        if not self.store.data.get('process_routing',{}).get('enabled') or self.process_routing.enabled:return
+        if self.busy:
+            QtCore.QTimer.singleShot(500,self.restore_routing)
+            return
+        self.start_process_routing()
+
     def start_process_routing(self):
         if self.process_routing.enabled and self.process_routing.status()['state'] in ('running','starting'):
             self.statusBar().showMessage('系统分流已开启，添加或修改 EXE 后自动应用新连接。');return
@@ -994,7 +1104,7 @@ class MainWindow(W.QMainWindow):
         self.safe(action)
 
     def guard_removed(self,name):
-        self.store.data['firewall_guards'].pop(name,None);self.store.save();self.guard_table.setRowCount(0)
+        self.store.data['firewall_guards'].pop(name,None);self.store.save();self.guard_table.setRowCount(0);self.refresh_guards()
 
     def start_tun(self,checked=False,global_mode=False):
         if self.process_routing.enabled:
@@ -1058,8 +1168,22 @@ class MainWindow(W.QMainWindow):
         self.work('读取当前连接',lambda:self.engines.connections(c['id']),complete)
 
     def refresh_guards(self):
-        if self.busy:return
-        self.work('读取防火墙规则',list_guards,lambda rows:fill(self.guard_table,[[r['Name'],r['DisplayName'],r['Enabled']] for r in rows]))
+        if self.busy:
+            if self.stack.currentIndex()==6:QtCore.QTimer.singleShot(600,self.retry_guards)
+            return
+        self.guard_empty.setText('正在读取规则…')
+        self.guard_empty.show();self.guard_table.hide();self.remove_guard_btn.setEnabled(False)
+        def read():
+            try:return list_guards()
+            except Exception:return None
+        def loaded(rows):
+            fill(self.guard_table,[[r['Name'],r['DisplayName'],r['Enabled']] for r in rows or []])
+            self.guard_empty.setText('未能读取规则，请重试' if rows is None else '暂无直连阻断规则')
+            self.guard_space.setVisible(not rows);self.guard_empty.setVisible(not rows);self.guard_table.setVisible(bool(rows))
+        self.work('读取防火墙规则',read,loaded)
+
+    def retry_guards(self):
+        if self.stack.currentIndex()==6:self.refresh_guards()
 
     def remove_selected_guard(self):
         row=self.guard_table.currentRow()
@@ -1086,6 +1210,8 @@ class MainWindow(W.QMainWindow):
             self.store.backup(self.store.root/('before-restore-'+str(int(time.time()))+'.dpapi'))
             # Firewall state reflects the machine, not the backup.
             restored['firewall_guards']=self.store.data.get('firewall_guards',{})
+            self.openclaw.close()
+            restored.get('integrations',{}).get('openclaw',{}).update(enabled=False,opt_in=False)
             self.store.data=restored;self.store.save();self.refresh_channels()
         self.safe(action)
 
@@ -1111,4 +1237,4 @@ class MainWindow(W.QMainWindow):
         count=sum(1 for runtime in self.engines.active.values() for process in runtime.get('apps',[])+runtime.get('browsers',[]) if process.poll() is None)
         if count and W.QMessageBox.question(self,'关闭受管应用',f'退出会关闭由本工具启动的 {count} 个应用及受管浏览器。请先保存其中的工作。继续退出？')!=W.QMessageBox.StandardButton.Yes:
             event.ignore();return
-        self.timer.stop();self.monitor_timer.stop();self.process_routing.close();self.openclaw.close();self.engines.stop_all();self.job.close();self.store.save();event.accept()
+        self.timer.stop();self.monitor_timer.stop();self.clash_timer.stop();self.process_routing.close();self.openclaw.close();self.engines.stop_all();self.job.close();self.store.save();event.accept()

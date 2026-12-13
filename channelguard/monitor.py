@@ -4,6 +4,7 @@ import hashlib
 import ipaddress
 import json
 import re
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 from .engine import session
@@ -31,6 +32,35 @@ def binding(channel, info):
     if any(c['interface']==channel.get('interface') for c in available):return channel['interface'],None
     if len(available)==1:return available[0]['interface'],'网卡发生变化，已重新绑定同类出口'
     return None,'对应出口未连接或存在多个候选，请重新初始化'
+
+
+def restore_channel(engines, channel, info):
+    identity=channel['id']
+    target,message=binding(channel,info)
+    row={'id':identity,'message':message}
+    runtime=engines.active.get(identity)
+    if target is None:
+        if runtime:engines.pause(identity)
+        row['paused']=True
+        return row
+    if runtime and channel.get('suggested_environment') and any(p.poll() is None for p in runtime['browsers']):
+        engines.pause(identity)
+        row.update(paused=True,message='请关闭专用浏览器并重新初始化地区环境')
+        return row
+    try:
+        updated=dict(channel,interface=target)
+        if runtime is None:
+            # The live adapter just passed discovery; a saved offline snapshot may predate it.
+            if channel.get('network_role') in ('direct','vpn') and channel.get('discovery'):
+                updated['discovery']=dict(channel['discovery'],readiness='ready')
+            engines.start(updated)
+            row.update(started=True,interface=target)
+        elif target!=channel.get('interface') or runtime['process'].poll() is not None:
+            engines.rebind(updated)
+            row['interface']=target
+    except (OSError,RuntimeError,ValueError,subprocess.SubprocessError) as error:
+        row.update(paused=True,message=f'信道启动待重试：{error}')
+    return row
 
 
 def observe(proxy):

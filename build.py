@@ -26,10 +26,10 @@ def main():
     from playwright.sync_api import sync_playwright
     from PIL import Image,ImageDraw
     icon=ROOT/'build'/'channelguard.ico';icon.parent.mkdir(exist_ok=True)
-    image=Image.new('RGBA',(256,256),'#102536');draw=ImageDraw.Draw(image)
-    draw.rounded_rectangle((45,36,211,220),radius=42,fill='#59d5b8')
-    draw.rounded_rectangle((68,60,188,196),radius=29,fill='#102536')
-    draw.line([(91,130),(118,157),(169,100)],fill='#59d5b8',width=17)
+    image=Image.new('RGBA',(256,256),'#14243C');draw=ImageDraw.Draw(image)
+    draw.rounded_rectangle((45,36,211,220),radius=42,fill='#F4BD67')
+    draw.rounded_rectangle((68,60,188,196),radius=29,fill='#14243C')
+    draw.line([(91,130),(118,157),(169,100)],fill='#F4BD67',width=17)
     image.save(icon,sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])
     with sync_playwright() as p:
         browser_folder=Path(p.chromium.executable_path).parent
